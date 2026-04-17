@@ -1,0 +1,257 @@
+<div class="orders-page">
+  
+  <div class="header">
+    <h1>Orders</h1>
+    <div class="actions">
+      <button class="btn btn-outline-primary btn-sm d-none d-md-inline">Export to excel</button>
+      <button class="btn btn-outline-primary btn-sm d-none d-md-inline">Import Orders</button>
+      <button class="btn btn-primary btn-sm" onclick="showAddForm()">+ New Orders</button>
+    </div>
+  </div>
+
+ 
+<div class="row mb-3">
+  <div class="col-12 col-md-8 mb-2 mb-md-0">
+    <input type="text" class="form-control" placeholder="Search Order ID" id="searchInput">
+  </div>
+  
+  <div class="col-12 col-md-4">
+    <div class="d-flex gap-2">
+      <select class="form-select" id="statusFilter">
+        <option value="">All Status</option>
+        <option value="Pending">Pending</option>
+        <option value="Completed">Completed</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+
+  
+  <div id="addForm" class="card mb-3" style="display:none;">
+    <div class="card-body">
+      <form action="/add-order" method="POST">
+        <div class="row g-2">
+          <div class="col-12 col-md-6 col-lg-3">
+            <input type="text" class="form-control" name="customer" placeholder="Customer Name" required>
+          </div>
+          <div class="col-12 col-md-6 col-lg-3">
+            <input type="text" class="form-control" name="sales" placeholder="Sales Channel" required>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <input type="text" class="form-control" name="cca" placeholder="CCA" required>
+          </div>
+          <div class="col-12 col-md-6 col-lg-2">
+            <input type="number" class="form-control" name="items" placeholder="Items" required>
+          </div>
+          <div class="col-12 col-lg-2">
+            <button type="submit" class="btn btn-primary w-100">Add</button>
+            <button type="button" class="btn btn-secondary w-100 mt-2" onclick="hideAddForm()">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <div class="table-responsive d-none d-lg-block">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          
+          <th>Order ID</th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Sales Channel</th>
+          <th>CCA</th>
+          <th>Items</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+   
+      <tbody id="ordersTableBody">
+  <% orders.forEach(order => { %>
+    <tr class="order-row" 
+        data-id="<%= order.id %>" 
+        data-customer="<%= order.customer.toLowerCase() %>"
+        data-status="<%= order.status %>">
+    
+      <td>#<%= order.id %></td>
+      <td><%= order.date %></td>
+      <td><%= order.customer %></td>
+      <td><%= order.sales %></td>
+      <td><%= order.cca %></td>
+      <td><%= order.items %></td>
+      <td>
+        <span class="badge <%= order.status === 'Completed' ? 'bg-success' : 'bg-warning' %>">
+          <%= order.status %>
+        </span>
+      </td>
+      <td>
+        <form action="/delete-order/<%= order.id %>" method="POST" style="display:inline;">
+          <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+      </td>
+    </tr>
+  <% }); %>
+</tbody>
+
+
+    </table>
+  </div>
+
+
+  <div class="d-lg-none" id="mobileOrdersContainer">
+  <% orders.forEach(order => { %>
+    <div class="card mb-3 order-card" 
+         data-id="<%= order.id %>" 
+         data-customer="<%= order.customer.toLowerCase() %>"
+         data-status="<%= order.status %>">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 class="card-title mb-0">#<%= order.id %></h6>
+          <span class="badge <%= order.status === 'Completed' ? 'bg-success' : 'bg-warning' %>">
+            <%= order.status %>
+          </span>
+        </div>
+        <p class="card-text mb-1"><strong>Customer:</strong> <%= order.customer %></p>
+        <p class="card-text mb-1"><strong>Date:</strong> <%= order.date %></p>
+        <p class="card-text mb-1"><strong>Sales:</strong> <%= order.sales %></p>
+        <div class="d-flex justify-content-between">
+          <small><strong>CCA:</strong> <%= order.cca %></small>
+          <small><strong>Items:</strong> <%= order.items %></small>
+        </div>
+      </div>
+    </div>
+  <% }); %>
+</div>
+</div>
+
+
+<script>
+  function showAddForm() {
+    document.getElementById('addForm').style.display = 'block';
+  }
+  
+  function hideAddForm() {
+    document.getElementById('addForm').style.display = 'none';
+  }
+
+  let allTableRows = [];
+  let allMobileCards = [];
+
+  
+  document.addEventListener('DOMContentLoaded', function() {
+    // Desktop table rows
+    const tableRows = document.querySelectorAll('.order-row');
+    allTableRows = Array.from(tableRows).map(row => ({
+      element: row,
+      id: row.dataset.id,
+      customer: row.dataset.customer,
+      status: row.dataset.status
+    }));
+
+    
+    const mobileCards = document.querySelectorAll('.order-card');
+    allMobileCards = Array.from(mobileCards).map(card => ({
+      element: card,
+      id: card.dataset.id,
+      customer: card.dataset.customer,
+      status: card.dataset.status
+    }));
+
+   
+    document.getElementById('searchInput').addEventListener('keyup', filterOrders);
+    document.getElementById('statusFilter').addEventListener('change', filterOrders);
+  });
+
+ 
+  function filterOrders() {
+    const searchValue = document.getElementById('searchInput').value.toLowerCase();
+    const statusValue = document.getElementById('statusFilter').value;
+
+    
+    allTableRows.forEach(order => {
+      const matchesSearch = order.id.includes(searchValue) || 
+                           order.customer.includes(searchValue);
+      const matchesStatus = !statusValue || order.status === statusValue;
+      
+      if (matchesSearch && matchesStatus) {
+        order.element.style.display = '';
+      } else {
+        order.element.style.display = 'none';
+      }
+    });
+
+    
+    allMobileCards.forEach(order => {
+      const matchesSearch = order.id.includes(searchValue) || 
+                           order.customer.includes(searchValue);
+      const matchesStatus = !statusValue || order.status === statusValue;
+      
+      if (matchesSearch && matchesStatus) {
+        order.element.style.display = '';
+      } else {
+        order.element.style.display = 'none';
+      }
+    });
+  }
+
+  
+
+
+document.addEventListener('DOMContentLoaded', function() {
+ 
+  document.querySelectorAll('.order-row .badge').forEach(badge => {
+    badge.style.cursor = 'pointer';
+    badge.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const row = this.closest('.order-row');
+      const orderId = row.dataset.id;
+      const currentStatus = row.dataset.status;
+      
+      if (currentStatus === 'Pending') {
+        updateOrderStatus(orderId, 'Completed');
+      }
+    });
+  });
+
+  
+  document.querySelectorAll('.order-card .badge').forEach(badge => {
+    badge.style.cursor = 'pointer';
+    badge.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const card = this.closest('.order-card');
+      const orderId = card.dataset.id;
+      const currentStatus = card.dataset.status;
+      
+      if (currentStatus === 'Pending') {
+        updateOrderStatus(orderId, 'Completed');
+      }
+    });
+  });
+});
+
+
+function updateOrderStatus(orderId, newStatus) {
+  fetch(`/update-status/${orderId}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status: newStatus })
+  })
+  .then(response => {
+    if (response.ok) {
+      
+      window.location.reload();
+    } else {
+      alert('Error updating status');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('Error updating status');
+  });
+}
+</script>
